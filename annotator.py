@@ -1,4 +1,4 @@
-import base64, io, json, pathlib, random, textwrap
+import base64, io, json, math, pathlib, random, textwrap
 from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.responses import Response
 from PIL import Image, ImageDraw, ImageFont, ImageOps
@@ -64,12 +64,11 @@ async def annotate(file: UploadFile = File(...), marking: str = Form(...)):
             pen(draw, [(tx, ty), (tx + unit * .5, ty + unit * .6),
                        (tx + unit * 1.6, ty - unit)], width + 1)
         else:
-            step = unit * .6
-            count = max(int((x2 - x1) / step), 2)
-            pen(draw, [(x1 + (x2 - x1) * i / count, y2 + (4 if i % 2 else -1))
-                       for i in range(count + 1)], width)
-            pen(draw, [(tx, ty - unit * .6), (tx + unit, ty + unit * .6)], width + 1)
-            pen(draw, [(tx + unit, ty - unit * .6), (tx, ty + unit * .6)], width + 1)
+            # circle exactly what is wrong, a bit loose like a real pen
+            cx, cy = (x1 + x2) / 2, ty
+            rx, ry = (x2 - x1) / 2 + unit * .6, (y2 - y1) / 2 + unit * .4
+            pen(draw, [(cx + rx * math.cos(a / 10), cy + ry * math.sin(a / 10))
+                       for a in range(-30, 37, 3)], width)
         note = textwrap.wrap(m.get("comment", ""), max(int(margin / (unit * 0.65)), 10))
         if note:
             y = max(int(y1), next_free)
